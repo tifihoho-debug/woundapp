@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
+    <title>Wound Assessment System</title>
+    <style>
+        :root {
+            --primary: #0056b3;
+            --primary-light: #eef5fc;
+            --danger: #d9534f;
+            --danger-bg: #fdf7f7;
+            --success: #28a745;
+            --gray-bg: #f4f7f6;
+            --border-color: #dcdcdc;
+            --text-dark: #2c3e50;
+        }
+
+        /* Prevent unwanted highlighting, zooming, or text selection on iPad touch */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent !important;
+            -webkit-touch-callout: none !important;
+            -webkit-user-select: none !important;
+            user-select: none !important;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--gray-bg);
+            margin: 0;
+            padding: 0;
+            color: var(--text-dark);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: #fff;
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 70px;
+        }
+
+        header h1 {
+            font-size: 1.3rem;
+            margin: 0;
+            color: var(--primary);
+        }
+
+        .progress-bar {
+            display: flex;
+            gap: 8px;
+        }
+
+        .step-dot {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .step-dot.active {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .step-dot.completed {
+            background: var(--success);
+            color: #fff;
+        }
+
+        main {
+            flex: 1;
+            padding: 20px 24px;
+            overflow-y: auto;
+            max-width: 1024px;
+            margin: 0 auto;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .page {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .page.active {
+            display: flex;
+        }
+
+        .page-title {
+            font-size: 1.4rem;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+
+        .page-subtitle {
+            font-size: 0.95rem;
+            color: #666;
+            margin-bottom: 16px;
+        }
+
+        /* Safety Section */
+        .safety-card {
+            background: #fff;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .safety-question {
+            font-size: 1.05rem;
+            font-weight: bold;
+            color: var(--danger);
+            margin-bottom: 12px;
+        }
+
+        .toggle-group {
+            display: flex;
+            gap: 16px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            height: 54px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            background: #fff;
+            font-size: 1.15rem;
+            font-weight: bold;
+            color: #555;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            pointer-events: auto;
+        }
+
+        .toggle-btn.selected-no {
+            border-color: var(--success);
+            background-color: #e8f5e9;
+            color: var(--success);
+        }
+
+        .toggle-btn.selected-yes {
+            border-color: var(--danger);
+            background-color: var(--danger-bg);
+            color: var(--danger);
+        }
+
+        /* iPad Grid Layout */
+        .grid-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            flex: 1;
+        }
+
+        .grid-options.three-col {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        /* Explicit iPad Touch Target Buttons */
+        .option-btn {
+            background: #fff;
+            border: 2px solid var(--border-color);
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: flex-start;
+            cursor: pointer;
+            pointer-events: auto;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .option-btn.selected {
+            border-color: var(--primary) !important;
+            background-color: var(--primary-light) !important;
+            box-shadow: 0 0 0 3px rgba(0, 86, 179, 0.25) !important;
+        }
+
+        .option-btn .badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            pointer-events: none;
+        }
+
+        .badge-red { background: #ffebee; color: #c62828; }
+        .badge-yellow { background: #fffde7; color: #f57f17; }
+        .badge-black { background: #efebe9; color: #4e342e; }
+        .badge-blue { background: #e3f2fd; color: #1565c0; }
+
+        .option-btn .title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 6px;
+            pointer-events: none;
+        }
+
+        .option-btn .desc {
+            font-size: 0.9rem;
+            color: #555;
+            line-height: 1.35;
+            pointer-events: none;
+        }
+
+        footer {
+            background: #fff;
+            padding: 16px 24px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 80px;
+        }
+
+        .nav-btn {
+            height: 52px;
+            padding: 0 36px;
+            border-radius: 26px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-secondary { background: #e4e6eb; color: #4b4f56; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:disabled { background: #dcdcdc; color: #888; cursor: not-allowed; }
+
+        /* Care Plan Card Styling */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 18px;
+            border: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: bold;
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary-light);
+            padding-bottom: 6px;
+            margin-bottom: 10px;
+        }
+
+        .card-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 0.95rem;
+        }
+
+        .card-row span.label { color: #666; font-weight: 500; }
+        .card-row span.val { font-weight: 600; }
+
+        .alert-card {
+            background: var(--danger-bg);
+            border: 2px solid var(--danger);
+            border-radius: 12px;
+            padding: 20px;
+            color: #a94442;
+            margin-bottom: 20px;
+        }
+
+        .alert-card h3 { margin-top: 0; color: var(--danger); }
+
+        .warning-tag {
+            background: #fff3cd;
+            color: #856404;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border-left: 4px solid #ffeba2;
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Wound Assessment & Care Plan System</h1>
+        <div class="progress-bar">
+            <div class="step-dot active" id="dot-1">1</div>
+            <div class="step-dot" id="dot-2">2</div>
+            <div class="step-dot" id="dot-3">3</div>
+            <div class="step-dot" id="dot-4">4</div>
+            <div class="step-dot" id="dot-5">5</div>
+        </div>
+    </header>
+
+    <main>
+        <div class="page active" id="page-1">
+            <div class="page-title">Step 1: Safety Triage & Tissue Assessment (T)</div>
+            <div class="page-subtitle">Complete safety check and select primary wound bed tissue status.</div>
+
+            <div class="safety-card">
+                <div class="safety-question">🛑 Safety Check: Is this a STABLE, DRY, BLACK ESCHAR located on the HEEL?</div>
+                <div class="toggle-group">
+                    <div class="toggle-btn" id="escharNoBtn">NO</div>
+                    <div class="toggle-btn" id="escharYesBtn">YES</div>
+                </div>
+            </div>
+
+            <div id="inlineSafetyAlert" class="alert-card" style="display: none;">
+                <h3>🛑 CRITICAL CLINICAL WARNING</h3>
+                <p style="margin: 0;">Do NOT apply wet or hydrating dressings to stable, dry eschar on the heel! Keep dry and consult a wound specialist/physician immediately.</p>
+            </div>
+
+            <div class="grid-options three-col">
+                <div class="option-btn" data-key="tissue" data-val="granulation">
+                    <span class="badge badge-red">Red / Pink</span>
+                    <div class="title">Granulation</div>
+                    <div class="desc">Healthy vascularized tissue. Goal: Promote healing and protect tissue.</div>
+                </div>
+                <div class="option-btn" data-key="tissue" data-val="slough">
+                    <span class="badge badge-yellow">Yellow / Green</span>
+                    <div class="title">Slough</div>
+                    <div class="desc">Devitalized moist tissue/debris. Goal: Deslough and clear wound bed.</div>
+                </div>
+                <div class="option-btn" data-key="tissue" data-val="necrotic">
+                    <span class="badge badge-black">Black</span>
+                    <div class="title">Necrotic / Eschar</div>
+                    <div class="desc">Dead/necrotic tissue. Goal: Debridement (autolytic or sharp).</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page" id="page-2">
+            <div class="page-title">Step 2: Infection & Odour Status (I)</div>
+            <div class="page-subtitle">Assess for clinical signs of infection, increased exudate, or foul odour.</div>
+
+            <div class="grid-options">
+                <div class="option-btn" data-key="infection" data-val="no">
+                    <span class="badge badge-blue">Non-Infected</span>
+                    <div class="title">No Infection / No Odour</div>
+                    <div class="desc">Wound is clean or localized without systemic clinical signs of infection.</div>
+                </div>
+                <div class="option-btn" data-key="infection" data-val="yes">
+                    <span class="badge badge-red">Infected</span>
+                    <div class="title">Infection / Odour Present</div>
+                    <div class="desc">Purulent discharge, foul odour, heat, erythema, or heavy bacterial colonization.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page" id="page-3">
+            <div class="page-title">Step 3: Moisture Level (M)</div>
+            <div class="page-subtitle">Determine exudate volume to achieve optimal moisture balance.</div>
+
+            <div class="grid-options three-col">
+                <div class="option-btn" data-key="moisture" data-val="low">
+                    <span class="badge badge-blue">Dry / Minimal</span>
+                    <div class="title">Low Moisture</div>
+                    <div class="desc">Wound bed is dry or has slight moisture. Requires hydration.</div>
+                </div>
+                <div class="option-btn" data-key="moisture" data-val="moderate">
+                    <span class="badge badge-blue">Moderate</span>
+                    <div class="title">Moderate Moisture</div>
+                    <div class="desc">Moist wound bed; exudate is contained within primary dressing.</div>
+                </div>
+                <div class="option-btn" data-key="moisture" data-val="heavy">
+                    <span class="badge badge-blue">Heavy</span>
+                    <div class="title">Heavy / High</div>
+                    <div class="desc">Free-flowing exudate requiring highly absorbent gelling dressings.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page" id="page-4">
+            <div class="page-title">Step 4: Wound Edge Appearance (E)</div>
+            <div class="page-subtitle">Select the option that best describes the periwound margin.</div>
+
+            <div class="grid-options" style="grid-template-columns: repeat(2, 1fr); gap: 12px;">
+                <div class="option-btn" style="padding: 14px;" data-key="edge" data-val="attached">
+                    <div class="title" style="font-size: 1.1rem;">Attached (Flush)</div>
+                    <div class="desc">Even with wound base; favorable progression.</div>
+                </div>
+                <div class="option-btn" style="padding: 14px;" data-key="edge" data-val="indistinct">
+                    <div class="title" style="font-size: 1.1rem;">Indistinct / Diffuse</div>
+                    <div class="desc">Blurry boundary; early epithelialization.</div>
+                </div>
+                <div class="option-btn" style="padding: 14px;" data-key="edge" data-val="unattached">
+                    <div class="title" style="font-size: 1.1rem;">Unattached (Cavity / Tunnel)</div>
+                    <div class="desc">Base deeper than margins; undermining present.</div>
+                </div>
+                <div class="option-btn" style="padding: 14px;" data-key="edge" data-val="rolled">
+                    <div class="title" style="font-size: 1.1rem;">Rolled / Epibole</div>
+                    <div class="desc">Inwardly rolled margins; stalled healing.</div>
+                </div>
+                <div class="option-btn" style="padding: 14px;" data-key="edge" data-val="hyperkeratosis">
+                    <div class="title" style="font-size: 1.1rem;">Hyperkeratosis / Callus</div>
+                    <div class="desc">Thickened callus ring (DFU).</div>
+                </div>
+                <div class="option-btn" style="padding: 14px;" data-key="edge" data-val="macerated">
+                    <div class="title" style="font-size: 1.1rem;">Macerated</div>
+                    <div class="desc">White, soft, soggy periwound skin.</div>
+                </div>
+                <div class="option-btn" style="padding: 14px; grid-column: span 2;" data-key="edge" data-val="punched-out">
+                    <div class="title" style="font-size: 1.1rem;">Punched-out</div>
+                    <div class="desc">Sharply demarcated borders; ischemic/arterial etiology.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page" id="page-5">
+            <div class="page-title">Step 5: Assessment Summary & Nursing Care Plan</div>
+
+            <div id="planContent">
+                <div class="summary-grid">
+                    <div class="card">
+                        <div class="card-title">TIME Profile Summary</div>
+                        <div class="card-row"><span class="label">Tissue Status:</span><span class="val" id="sumTissue">-</span></div>
+                        <div class="card-row"><span class="label">Infection:</span><span class="val" id="sumInfection">-</span></div>
+                        <div class="card-row"><span class="label">Moisture:</span><span class="val" id="sumMoisture">-</span></div>
+                        <div class="card-row"><span class="label">Edge Status:</span><span class="val" id="sumEdge">-</span></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Primary Clinical Goal</div>
+                        <p id="planGoal" style="font-size: 1.05rem; font-weight: bold; margin: 0; color: var(--primary);"></p>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom: 16px;">
+                    <div class="card-title">Formulated Dressing Strategy & Products</div>
+                    <div class="card-row"><span class="label">Primary Dressing:</span><span class="val" id="planDressing" style="color: #0056b3;">-</span></div>
+                    <div style="margin-top: 10px;">
+                        <strong>Application / Cavity Rule:</strong>
+                        <p id="planApplication" style="margin: 4px 0 0 0; font-size: 0.95rem; color: #444;"></p>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <strong>Change Frequency:</strong>
+                        <p id="planFrequency" style="margin: 4px 0 0 0; font-size: 0.95rem; color: #444;"></p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Periwound Edge Intervention</div>
+                    <p id="planEdge" style="margin: 0; font-size: 0.95rem;"></p>
+                    <div id="planWarning" class="warning-tag" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <button class="nav-btn btn-secondary" id="prevBtn" disabled>Back</button>
+        <button class="nav-btn btn-primary" id="nextBtn" disabled>Next Step</button>
+    </footer>
+
+    <script>
+        let currentPage = 1;
+        const formData = {
+            tissue: null,
+            infection: null,
+            moisture: null,
+            edge: null,
+            escharHeel: null
+        };
+
+        // Universal touch listener helper
+        function addTouchListener(element, callback) {
+            let touched = false;
+
+            element.addEventListener('touchend', function(e) {
+                e.preventDefault();
+                touched = true;
+                callback(e);
+            }, false);
+
+            element.addEventListener('click', function(e) {
+                if (!touched) {
+                    callback(e);
+                }
+                touched = false;
+            }, false);
+        }
+
+        // Initialize application listeners when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            // Safety Toggle Listener: NO
+            addTouchListener(document.getElementById('escharNoBtn'), function() {
+                formData.escharHeel = false;
+                document.getElementById('escharNoBtn').className = "toggle-btn selected-no";
+                document.getElementById('escharYesBtn').className = "toggle-btn";
+                document.getElementById('inlineSafetyAlert').style.display = "none";
+                validateSelection();
+            });
+
+            // Safety Toggle Listener: YES
+            addTouchListener(document.getElementById('escharYesBtn'), function() {
+                formData.escharHeel = true;
+                document.getElementById('escharYesBtn').className = "toggle-btn selected-yes";
+                document.getElementById('escharNoBtn').className = "toggle-btn";
+                document.getElementById('inlineSafetyAlert').style.display = "block";
+                validateSelection();
+            });
+
+            // Option Cards Listeners
+            const optionBtns = document.querySelectorAll('.option-btn');
+            optionBtns.forEach(function(btn) {
+                addTouchListener(btn, function() {
+                    const key = btn.getAttribute('data-key');
+                    const val = btn.getAttribute('data-val');
+                    
+                    formData[key] = val;
+
+                    // Deselect peers in the same step
+                    const peers = btn.parentElement.querySelectorAll('.option-btn');
+                    peers.forEach(p => p.classList.remove('selected'));
+
+                    // Select clicked button
+                    btn.classList.add('selected');
+
+                    validateSelection();
+                });
+            });
+
+            // Navigation Button Listeners
+            addTouchListener(document.getElementById('nextBtn'), function() {
+                if (!document.getElementById('nextBtn').disabled) {
+                    changePage(1);
+                }
+            });
+
+            addTouchListener(document.getElementById('prevBtn'), function() {
+                if (!document.getElementById('prevBtn').disabled) {
+                    changePage(-1);
+                }
+            });
+        });
+
+        function validateSelection() {
+            let isCurrentValid = false;
+
+            if (currentPage === 1) {
+                if (formData.escharHeel === true) {
+                    isCurrentValid = false; // Lock flow on Dry Heel Eschar
+                } else if (formData.escharHeel === false && formData.tissue !== null) {
+                    isCurrentValid = true;
+                }
+            } else if (currentPage === 2) {
+                isCurrentValid = formData.infection !== null;
+            } else if (currentPage === 3) {
+                isCurrentValid = formData.moisture !== null;
+            } else if (currentPage === 4) {
+                isCurrentValid = formData.edge !== null;
+            } else if (currentPage === 5) {
+                isCurrentValid = true;
+            }
+
+            document.getElementById('nextBtn').disabled = !isCurrentValid;
+        }
+
+        function changePage(direction) {
+            if (direction === 1 && currentPage === 4) {
+                generateCarePlan();
+            }
+
+            document.getElementById(`page-${currentPage}`).classList.remove('active');
+            document.getElementById(`dot-${currentPage}`).classList.remove('active');
+            if (direction === 1) document.getElementById(`dot-${currentPage}`).classList.add('completed');
+
+            currentPage += direction;
+
+            document.getElementById(`page-${currentPage}`).classList.add('active');
+            document.getElementById(`dot-${currentPage}`).classList.add('active');
+
+            document.getElementById('prevBtn').disabled = (currentPage === 1);
+
+            if (currentPage === 5) {
+                document.getElementById('nextBtn').innerText = 'Start New Assessment';
+                document.getElementById('nextBtn').disabled = false;
+            } else {
+                document.getElementById('nextBtn').innerText = 'Next Step';
+                validateSelection();
+            }
+
+            if (currentPage > 5) {
+                location.reload();
+            }
+        }
+
+        function generateCarePlan() {
+            document.getElementById('sumTissue').innerText = formData.tissue.toUpperCase();
+            document.getElementById('sumInfection').innerText = formData.infection === 'yes' ? 'PRESENT' : 'ABSENT';
+            document.getElementById('sumMoisture').innerText = formData.moisture.toUpperCase();
+            document.getElementById('sumEdge').innerText = formData.edge.toUpperCase();
+
+            let goal = "", dressing = "", app = "", freq = "", edgePlan = "", warning = "";
+
+            if (formData.tissue === 'granulation') goal = "Promote Healing & Protect Granulation Tissue";
+            if (formData.tissue === 'slough') goal = "Deslough & Manage Exudate";
+            if (formData.tissue === 'necrotic') goal = "Autolytic Debridement / Tissue Removal";
+
+            if (formData.infection === 'yes') {
+                dressing = "Silver Containing (Aquacel Ag, Mepilex Ag, Acticoat) or Cadexomer Iodine";
+                app = "Rinse wound bed with Normal Saline or sterile water before application.";
+                freq = "Daily change required for infected wounds; consult wound nurse.";
+            } else {
+                if (formData.moisture === 'heavy' || formData.moisture === 'moderate') {
+                    dressing = "Alginate Dressing (Kaltostat, Algosteril, Sorbsan)";
+                    app = "Pack into wound bed or cavity. Absorbs up to 20x weight, forming a gel.";
+                    freq = "Clean wounds: Up to 7 days. Change earlier if saturated.";
+                } else {
+                    if (formData.tissue === 'granulation') {
+                        dressing = "Collagen (Promogran) or Low-Adherent Layer (Mepitel, Adaptic)";
+                        app = "Apply directly to clean wound bed to stimulate fibroblast activity.";
+                        freq = "Varies based on secondary dressing (3–7 days).";
+                    } else {
+                        dressing = "Hydrogel / Hydrocolloid";
+                        app = "Apply thin layer to hydrate slough/necrotic tissue.";
+                        freq = "Every 2–3 days.";
+                    }
+                }
+            }
+
+            switch(formData.edge) {
+                case 'indistinct':
+                    edgePlan = "Maintain primary dressing using low-adherent options. Change gently to protect fragile epithelium.";
+                    break;
+                case 'attached':
+                    edgePlan = "Maintain balanced, moderately moist environment.";
+                    break;
+                case 'unattached':
+                    edgePlan = "Use Ribbon Form dressing. Pack cavity to ONLY 70%–80% capacity to avoid pressure on margins.";
+                    break;
+                case 'rolled':
+                    edgePlan = "Primary dressing + Physical/Chemical stimulation (e.g., silver nitrate) to restart edge healing (Specialist/Physician required).";
+                    break;
+                case 'hyperkeratosis':
+                    edgePlan = "Primary dressing + Callus debridement/trimming by trained specialist.";
+                    break;
+                case 'macerated':
+                    edgePlan = "Apply thick layer of skin barrier film or zinc ointment around periwound skin.";
+                    warning = "⚠️ WARNING: DO NOT apply Hydrogel, moisturizing ointments, or tulle dressings to macerated edges!";
+                    break;
+                case 'punched-out':
+                    edgePlan = "Apply Betadine and keep dry. Do not wet-dress arterial/ischemic wounds.";
+                    warning = "⚠️ WARNING: Avoid tight wrapping that compresses marginal blood supply.";
+                    break;
+            }
+
+            document.getElementById('planGoal').innerText = goal;
+            document.getElementById('planDressing').innerText = dressing;
+            document.getElementById('planApplication').innerText = app;
+            document.getElementById('planFrequency').innerText = freq;
+            document.getElementById('planEdge').innerText = edgePlan;
+
+            const warnElem = document.getElementById('planWarning');
+            if (warning !== "") {
+                warnElem.innerText = warning;
+                warnElem.style.display = 'block';
+            } else {
+                warnElem.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
